@@ -1,20 +1,21 @@
-import json
 from pathlib import Path
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
+from components.data_loader import FILTER_GROUPS, load_factsheets, load_matrix, load_theme
 
 # ---------------------------------------------------------
-# 1. PAGE CONFIG & THEME LOADER (Reads config/theme.json)
+# 1. PAGE CONFIG & THEME
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="NbS Agricultural Compendium — Decision Support Tool",
     layout="wide",
 )
 
-THEME_PATH = Path("config/theme.json")
-with THEME_PATH.open("r", encoding="utf-8") as f:
-    THEME = json.load(f)
+THEME = load_theme()
+MATRIX_DF = load_matrix()
+FACTSHEETS = load_factsheets()
 
 st.markdown(
     f"""
@@ -55,7 +56,7 @@ st.markdown(
         .cost-box {{
             padding: 0.85rem;
             border-radius: 8px;
-            min-height: 115px;
+            min-height: 110px;
             color: {THEME['brand']['text_dark']};
         }}
     </style>
@@ -64,157 +65,21 @@ st.markdown(
 )
 
 # ---------------------------------------------------------
-# 2. STARTER DATA (3 Sample NbS — We will move all 26 to data/ next)
-# ---------------------------------------------------------
-NBS_DB = {
-    "AC": {
-        "name": "Alley Cropping",
-        "code": "AC",
-        "pdf_page": 34,
-        "filter_1": "Agroforestry",
-        "filter_2": ["Cropland", "Agroforestry", "Livestock (secondary)"],
-        "filter_3": ["Rainfed / dryland"],
-        "filter_4": ["Temperate", "Tropical", "Gentle slope", "Moderate slope"],
-        "filter_5_primary": [
-            "Erosion & slope instability",
-            "Soil fertility & degradation",
-            "Climate stress & emissions",
-        ],
-        "filter_5_secondary": ["Water scarcity & drought", "Biodiversity loss"],
-        "primary_es": ["Biomass and grain yield", "Carbon sequestration"],
-        "co_benefits": ["Erosion control", "Cooling", "Pest predators"],
-        "time_to_impact": "2–3 Years",
-        "suited_to": "Tropical, subtropical and temperate land, on slopes or flat ground.",
-        "not_suited_to": "Hyper-arid zones without irrigation, or crops that cannot tolerate shade.",
-        "definition": (
-            "Strategic planting of rows of trees and/or shrubs to form alleyways within "
-            "which agricultural or horticultural crops are cultivated."
-        ),
-        "sizing_title": "Technical Sizing Reference (Single Component: Alley Width)",
-        "sizing_latex": r"W_{\text{alley}} = (N_{\text{passes}} \times W_{\text{implement}}) + 1.5\text{ m}",
-        "sizing_scope": (
-            "Note: This formula is a reference for a single part of the system: setting the alley "
-            "width so farm machinery can pass without damaging tree bark. Tree spacing within rows "
-            "(0.5–1.0 m), row direction, species choice, and pruning are covered in the specifications."
-        ),
-        "costs": {
-            "capex": "$300–800 / ha",
-            "design": "$100–250 / ha",
-            "opex": "$80–150 / ha/yr",
-            "revenue": "Fertiliser savings, timber/fodder sales, carbon payments",
-        },
-        "case_spotlight": (
-            "Leguminous alley hedgerows fix 80–120 kg N/ha/yr, cutting synthetic N fertilizer "
-            "needs by 30–50% while sustaining yields during drought (FAO & TNC, 2021)."
-        ),
-    },
-    "MT": {
-        "name": "Micro-Terracing",
-        "code": "MT",
-        "pdf_page": 62,
-        "filter_1": "Water & Watershed Management",
-        "filter_2": ["Cropland", "Agroforestry (secondary)"],
-        "filter_3": ["Rainfed / dryland"],
-        "filter_4": ["Steep slope", "Moderate slope", "Arid / semi-arid", "Tropical", "Temperate"],
-        "filter_5_primary": [
-            "Water scarcity & drought",
-            "Flooding & runoff",
-            "Erosion & slope instability",
-        ],
-        "filter_5_secondary": [],
-        "primary_es": ["Slope Erosion Control", "Localized Surface Water Harvesting"],
-        "co_benefits": ["Smallholder Slope Farming Feasibility", "Topsoil Retention"],
-        "time_to_impact": "1 Season after construction",
-        "suited_to": "Steep smallholder agricultural slopes (10%–35% incline) in monsoonal or tropical regions.",
-        "not_suited_to": "Flat floodplains or unstable soils lacking riser reinforcement.",
-        "definition": (
-            "Small, closely spaced contour steps or benches constructed across agricultural "
-            "slopes to break up slope length, slow surface runoff, and capture rainfall in situ."
-        ),
-        "sizing_title": "Technical Sizing Reference (Bench Geometry)",
-        "sizing_latex": r"VI = \frac{S_{\text{slope}} \times W_{\text{step}}}{100 - S_{\text{slope}}} \le 0.5\text{–}1.0\text{ m}",
-        "sizing_scope": (
-            "Whole-system reference: Sizes vertical riser height (VI) from slope gradient and "
-            "step width (0.5–1.5 m) assuming a 1:1 riser batter; verify local soil stability before excavation."
-        ),
-        "costs": {
-            "capex": "$300–800 / ha",
-            "design": "$50–150 / ha",
-            "opex": "$40–80 / ha/yr",
-            "revenue": "High-value crop production on previously uncultivable sloped land",
-        },
-        "case_spotlight": (
-            "Micro-terraces cut topsoil runoff by 70–85% on steep smallholder slopes (>15%), "
-            "enabling stable food production without heavy machinery (Lechner et al., 2020)."
-        ),
-    },
-    "FA": {
-        "name": "Floating Agriculture",
-        "code": "FA",
-        "pdf_page": 82,
-        "filter_1": "Integrated Polyculture & Livestock",
-        "filter_2": ["Cropland", "Aquatic"],
-        "filter_3": ["Farm water / ponds", "Flooded deltas & wetlands"],
-        "filter_4": ["Lowland / floodplain", "Tropical"],
-        "filter_5_primary": [
-            "Flooding & runoff",
-            "Soil fertility & degradation",
-            "Farm economy & land",
-        ],
-        "filter_5_secondary": [],
-        "primary_es": ["Flood-Resilient Crop Food Production", "Invasive Biomass Utilization"],
-        "co_benefits": [
-            "Organic Aquatic Nutrient Uptake",
-            "Landless Smallholder Livelihoods",
-            "Climate Adaptation Heritage",
-        ],
-        "time_to_impact": "3–4 Weeks",
-        "suited_to": "Calm, seasonally flooded tropical/subtropical deltas, freshwater wetlands, oxbow lakes, and earthen ponds.",
-        "not_suited_to": "High-salinity tidal zones, open wind-swept water bodies with heavy wave action, or busy boat corridors.",
-        "definition": (
-            "Soilless farming practice where crops and seedlings grow on buoyant organic rafts "
-            "woven from water hyacinth and crop residues that rise and fall with floodwaters."
-        ),
-        "sizing_title": "Technical Reference (Single Check: Organic Raft Buoyancy)",
-        "sizing_latex": r"T_{\text{bed}} \ge 0.8\text{ m}; \quad \rho_{\text{bed}} < \rho_{\text{water}}\left(1 - \frac{M_{\text{crop}} + M_{\text{farmer}}}{A_{\text{bed}} \cdot T_{\text{bed}} \cdot \rho_{\text{water}}}\right)",
-        "sizing_scope": (
-            "Note: This formula is a reference for a single physical check: ensuring an organic "
-            "raft stays afloat under the weight of mature crops and the farmer. Raft dimensions "
-            "(6–15 m × 1.2–2.0 m) and bamboo anchoring are covered in the specifications."
-        ),
-        "costs": {
-            "capex": "$50–150 / raft",
-            "design": "$20–50 / group",
-            "opex": "$20–40 / raft/season",
-            "revenue": "Monsoon vegetable & compost sales (up to 5.45× conventional cropping)",
-        },
-        "case_spotlight": (
-            "Enables landless smallholders in flood-prone Asian deltas to sustain continuous "
-            "vegetable production across 6-month monsoon inundations (FAO & GIAHS, 2021)."
-        ),
-    },
-}
-
-# ---------------------------------------------------------
-# 3. HEADER & SIDEBAR 5-FILTER ENGINE
+# 2. HEADER & SIDEBAR 5-FILTER SCREENING
 # ---------------------------------------------------------
 st.markdown(
     """
     <div class="nbs-header">
         <h2 style="margin:0;">Nature-based Solutions in Agricultural Systems</h2>
         <p style="margin:0.3rem 0 0 0; opacity:0.92;">
-            Interactive 5-Filter Decision Support Tool &amp; Factsheet Navigator — PolyUrbanWaters / TH Köln
+            Interactive 5-Filter Decision Support Tool &amp; Factsheet Navigator — PolyUrbanWaters / TH Köln (26 NbS)
         </p>
     </div>
     """,
     unsafe_allow_html=True,
 )
 
-all_f1 = sorted({v["filter_1"] for v in NBS_DB.values()})
-all_f2 = sorted({item for v in NBS_DB.values() for item in v["filter_2"]})
-all_f3 = sorted({item for v in NBS_DB.values() for item in v["filter_3"]})
-all_f4 = sorted({item for v in NBS_DB.values() for item in v["filter_4"]})
-all_f5 = sorted({item for v in NBS_DB.values() for item in (v["filter_5_primary"] + v["filter_5_secondary"])})
+all_f1 = sorted(MATRIX_DF["filter_1"].unique().tolist())
 
 def reset_filters():
     for key in ["f1", "f2", "f3", "f4", "f5"]:
@@ -226,128 +91,148 @@ with st.sidebar:
         "Navigation Mode",
         ["Problem-First (Filter 5 → 1)", "Site-First (Filter 1 → 5)"],
     )
+    include_secondary = st.checkbox("Include secondary / indirect matches (○)", value=True)
 
     if entry_mode.startswith("Problem-First"):
-        sel_f5 = st.multiselect("Filter 5: Target Environmental Challenges", all_f5, key="f5")
-        sel_f4 = st.multiselect("Filter 4: Climate & Topography Fit", all_f4, key="f4")
-        sel_f3 = st.multiselect("Filter 3: Primary Water Source", all_f3, key="f3")
-        sel_f2 = st.multiselect("Filter 2: Agricultural System Type", all_f2, key="f2")
+        sel_f5 = st.multiselect("Filter 5: Target Environmental Challenges", FILTER_GROUPS["filter_5"], key="f5")
+        sel_f4 = st.multiselect("Filter 4: Climate & Topography Fit", FILTER_GROUPS["filter_4"], key="f4")
+        sel_f3 = st.multiselect("Filter 3: Primary Water Source", FILTER_GROUPS["filter_3"], key="f3")
+        sel_f2 = st.multiselect("Filter 2: Agricultural System Type", FILTER_GROUPS["filter_2"], key="f2")
         sel_f1 = st.multiselect("Filter 1: Main NbS Category", all_f1, key="f1")
     else:
         sel_f1 = st.multiselect("Filter 1: Main NbS Category", all_f1, key="f1")
-        sel_f2 = st.multiselect("Filter 2: Agricultural System Type", all_f2, key="f2")
-        sel_f3 = st.multiselect("Filter 3: Primary Water Source", all_f3, key="f3")
-        sel_f4 = st.multiselect("Filter 4: Climate & Topography Fit", all_f4, key="f4")
-        sel_f5 = st.multiselect("Filter 5: Target Environmental Challenges", all_f5, key="f5")
+        sel_f2 = st.multiselect("Filter 2: Agricultural System Type", FILTER_GROUPS["filter_2"], key="f2")
+        sel_f3 = st.multiselect("Filter 3: Primary Water Source", FILTER_GROUPS["filter_3"], key="f3")
+        sel_f4 = st.multiselect("Filter 4: Climate & Topography Fit", FILTER_GROUPS["filter_4"], key="f4")
+        sel_f5 = st.multiselect("Filter 5: Target Environmental Challenges", FILTER_GROUPS["filter_5"], key="f5")
 
     st.button("Reset All Filters", on_click=reset_filters, width="stretch")
 
-# Match scoring: Primary = +2, Secondary = +1
-scored = []
-for code, item in NBS_DB.items():
+# ---------------------------------------------------------
+# 3. FILTER & SCORE ALL 26 NbS (● = 2 pts, ○ = 1 pt)
+# ---------------------------------------------------------
+min_threshold = 1 if include_secondary else 2
+filtered_rows = []
+
+for _, row in MATRIX_DF.iterrows():
+    if sel_f1 and row["filter_1"] not in sel_f1:
+        continue
+
+    active_groups = [sel_f2, sel_f3, sel_f4, sel_f5]
+    keep = True
     score = 0
-    if sel_f1 and item["filter_1"] not in sel_f1:
-        continue
-    if sel_f2 and not any(x in item["filter_2"] for x in sel_f2):
-        continue
-    if sel_f3 and not any(x in item["filter_3"] for x in sel_f3):
-        continue
-    if sel_f4 and not any(x in item["filter_4"] for x in sel_f4):
-        continue
-    if sel_f5:
-        p_hits = sum(1 for x in sel_f5 if x in item["filter_5_primary"])
-        s_hits = sum(1 for x in sel_f5 if x in item["filter_5_secondary"])
-        if p_hits == 0 and s_hits == 0:
-            continue
-        score = (p_hits * 2) + s_hits
-    else:
-        score = len(item["filter_5_primary"]) * 2
-    scored.append((score, code, item))
 
-scored.sort(key=lambda x: x[0], reverse=True)
+    for selected_cols in active_groups:
+        if selected_cols:
+            vals = [int(row[c]) for c in selected_cols]
+            if max(vals) < min_threshold:
+                keep = False
+                break
+            score += sum(vals)
+
+    if keep:
+        if not any([sel_f1, sel_f2, sel_f3, sel_f4, sel_f5]):
+            score = int(sum(row[c] for c in FILTER_GROUPS["filter_5"]))
+        row_dict = row.to_dict()
+        row_dict["match_score"] = score
+        filtered_rows.append(row_dict)
+
+filtered_df = pd.DataFrame(filtered_rows)
+if not filtered_df.empty:
+    filtered_df = filtered_df.sort_values(by=["match_score", "name"], ascending=[False, True])
 
 # ---------------------------------------------------------
-# 4. TABS: SHORTLIST + FACTSHEET | ICICLE | SUNBURST
+# 4. BUILD ATOMIC TREE DATAFRAME FOR ICICLE & SUNBURST
 # ---------------------------------------------------------
-tab_results, tab_icicle, tab_sunburst = st.tabs(
-    ["Shortlisted Solutions & Factsheet", "Interactive Icicle View", "Interactive Sunburst View"]
+tree_rows = []
+if not filtered_df.empty:
+    for _, row in filtered_df.iterrows():
+        label = f"{row['name']} ({row['code']})"
+        tree_rows.append(("Filter 1: Main NbS Category", row["filter_1"], label, row["code"]))
+        for col in FILTER_GROUPS["filter_2"]:
+            if row[col] >= min_threshold:
+                tree_rows.append(("Filter 2: Agricultural System Type", col, label, row["code"]))
+        for col in FILTER_GROUPS["filter_3"]:
+            if row[col] >= min_threshold:
+                tree_rows.append(("Filter 3: Primary Water Source", col, label, row["code"]))
+        for col in FILTER_GROUPS["filter_4"]:
+            if row[col] >= min_threshold:
+                tree_rows.append(("Filter 4: Climate & Topography Fit", col, label, row["code"]))
+        for col in FILTER_GROUPS["filter_5"]:
+            if row[col] >= min_threshold:
+                tree_rows.append(("Filter 5: Target Environmental Challenges", col, label, row["code"]))
+
+viz_df = pd.DataFrame(tree_rows, columns=["Filter", "Subcategory", "NbS", "Code"])
+if not viz_df.empty:
+    viz_df["Framework"] = "NbS<br>Framework"
+
+# Map root node "(?)" to Compendium primary teal (removes default bright cyan)
+tree_color_map = {**THEME["filters"], "(?)": THEME["brand"]["primary"]}
+
+# ---------------------------------------------------------
+# 5. MAIN TABS
+# ---------------------------------------------------------
+tab_results, tab_matrix, tab_icicle, tab_sunburst = st.tabs(
+    [
+        f"Shortlist & Factsheet ({len(filtered_df)}/26)",
+        "Interactive Master Matrix",
+        "Interactive Icicle View",
+        "Interactive Sunburst View",
+    ]
 )
 
-# Build atomic DataFrame (1 individual NbS per row so every leaf is distinct)
-rows = []
-for _, code, item in scored:
-    label = f"{item['name']} ({code})"
-    rows.append(("Filter 1: Main NbS Category", item["filter_1"], label, code))
-    for sub in item["filter_2"]:
-        rows.append(("Filter 2: Agricultural System Type", sub, label, code))
-    for sub in item["filter_3"]:
-        rows.append(("Filter 3: Primary Water Source", sub, label, code))
-    for sub in item["filter_4"]:
-        rows.append(("Filter 4: Climate & Topography Fit", sub, label, code))
-    for sub in item["filter_5_primary"]:
-        rows.append(("Filter 5: Target Environmental Challenges", sub, label, code))
-
-viz_df = pd.DataFrame(rows, columns=["Filter", "Subcategory", "NbS", "Code"])
-if not viz_df.empty:
-    viz_df["Framework"] = "NbS Decision Support Framework"
-
-with tab_icicle:
-    if viz_df.empty:
-        st.info("No solutions match the current filters.")
-    else:
-        fig_icicle = px.icicle(
-            viz_df,
-            path=["Framework", "Filter", "Subcategory", "NbS"],
-            color="Filter",
-            color_discrete_map=THEME["filters"],
-            custom_data=["Code"],
-        )
-        fig_icicle.update_layout(margin=dict(t=20, l=10, r=10, b=10), height=680)
-        st.plotly_chart(fig_icicle, width="stretch", theme=None)
-
-with tab_sunburst:
-    if viz_df.empty:
-        st.info("No solutions match the current filters.")
-    else:
-        fig_sun = px.sunburst(
-            viz_df,
-            path=["Framework", "Filter", "Subcategory", "NbS"],
-            color="Filter",
-            color_discrete_map=THEME["filters"],
-            custom_data=["Code"],
-        )
-        fig_sun.update_traces(insidetextorientation="radial")
-        fig_sun.update_layout(margin=dict(t=20, l=10, r=10, b=10), height=680)
-        st.plotly_chart(fig_sun, width="stretch", theme=None)
-
 with tab_results:
-    if not scored:
-        st.warning("No NbS matches all active filters. Click 'Reset All Filters' in the sidebar to broaden your search.")
+    if filtered_df.empty:
+        st.warning("No NbS matches all active filters. Try enabling secondary matches (○) or resetting a filter.")
     else:
-        col_list, col_sheet = st.columns([1, 2.3], gap="large")
+        col_list, col_sheet = st.columns([1.05, 2.25], gap="large")
 
         with col_list:
-            st.subheader(f"Matching NbS ({len(scored)})")
-            options = [f"{item['name']} ({code}) — Score: {score}" for score, code, item in scored]
+            st.subheader(f"Matching NbS ({len(filtered_df)})")
+            options = [
+                f"{r['name']} ({r['code']}) — Score: {r['match_score']}"
+                for _, r in filtered_df.iterrows()
+            ]
             selected_label = st.radio("Select a practice to inspect its factsheet:", options)
             selected_code = selected_label.split("(")[1].split(")")[0]
 
         with col_sheet:
-            fs = NBS_DB[selected_code]
+            row_data = MATRIX_DF[MATRIX_DF["code"] == selected_code].iloc[0]
+            fs = FACTSHEETS[selected_code]
+
             st.markdown(
                 f"### {fs['name']} ({fs['code']})  \n"
-                f"*Compendium Chapter III — p. {fs['pdf_page']} | {fs['filter_1']}*"
+                f"*Compendium Section {fs['section']} | {fs['filter_1']}*"
             )
 
-            es_html = "".join(f"<span class='pill-primary'>{x}</span>" for x in fs["primary_es"])
-            cb_html = "".join(f"<span class='pill-cobenefit'>{x}</span>" for x in fs["co_benefits"])
-            st.markdown(f"**Primary Ecosystem Services:**<br>{es_html}", unsafe_allow_html=True)
-            st.markdown(f"**Co-Benefits:**<br>{cb_html}", unsafe_allow_html=True)
+            # Auto-display schematic and case photo if files exist in assets/
+            img_col1, img_col2 = st.columns(2)
+            schematic_path = Path(f"assets/schematics/{selected_code}_schematic.png")
+            photo_path = Path(f"assets/photos/{selected_code}_photo.jpg")
+            if schematic_path.exists():
+                img_col1.image(str(schematic_path), caption="Schematic Design", width="stretch")
+            if photo_path.exists():
+                img_col2.image(str(photo_path), caption="Field Case Study", width="stretch")
+
+            if fs["primary_es"]:
+                es_html = "".join(f"<span class='pill-primary'>{x}</span>" for x in fs["primary_es"])
+                st.markdown(f"**Primary Ecosystem Services:**<br>{es_html}", unsafe_allow_html=True)
+            if fs["co_benefits"]:
+                cb_html = "".join(f"<span class='pill-cobenefit'>{x}</span>" for x in fs["co_benefits"])
+                st.markdown(f"**Co-Benefits:**<br>{cb_html}", unsafe_allow_html=True)
+
+            # Live suitability summary pulled directly from data/nbs_matrix.csv
+            p_chal = [c for c in FILTER_GROUPS["filter_5"] if row_data[c] == 2]
+            s_chal = [c for c in FILTER_GROUPS["filter_5"] if row_data[c] == 1]
+            p_site = [c for c in (FILTER_GROUPS["filter_2"] + FILTER_GROUPS["filter_3"] + FILTER_GROUPS["filter_4"]) if row_data[c] == 2]
 
             st.markdown(
                 f"""
                 <div class="keypoints-card">
                     <strong>Time to Impact:</strong> {fs['time_to_impact']}<br>
+                    <strong>● Primary Site Fit:</strong> {', '.join(p_site) if p_site else 'General / context-dependent'}<br>
+                    <strong>● Primary Challenges Solved:</strong> {', '.join(p_chal) if p_chal else 'See specifications'}<br>
+                    <strong>○ Secondary Co-Benefits:</strong> {', '.join(s_chal) if s_chal else 'None listed'}<br>
                     <strong>✓ Suited to:</strong> {fs['suited_to']}<br>
                     <strong>✗ Not Suited to:</strong> {fs['not_suited_to']}
                 </div>
@@ -358,9 +243,14 @@ with tab_results:
             st.markdown("#### Definition")
             st.write(fs["definition"])
 
-            st.markdown(f"#### {fs['sizing_title']}")
-            st.latex(fs["sizing_latex"])
-            st.caption(fs["sizing_scope"])
+            if fs["sizing_formula"]:
+                st.markdown(f"#### {fs['sizing_title']}")
+                if "\\" in fs["sizing_formula"]:
+                    st.latex(fs["sizing_formula"])
+                else:
+                    st.code(fs["sizing_formula"], language="text")
+                if fs["sizing_scope"]:
+                    st.caption(fs["sizing_scope"])
 
             st.markdown("#### Costs & Revenues")
             c1, c2, c3, c4 = st.columns(4)
@@ -384,6 +274,81 @@ with tab_results:
                 f"<b>Revenues &amp; Co-Financing</b><br>{fs['costs']['revenue']}</div>",
                 unsafe_allow_html=True,
             )
+            if fs.get("cost_note"):
+                st.caption(fs["cost_note"])
 
-            st.markdown("")
-            st.info(f"**Case Study Spotlight:** {fs['case_spotlight']}")
+            if fs["case_spotlight"]:
+                st.markdown("")
+                st.info(f"**Case Study Spotlight:** {fs['case_spotlight']}")
+
+with tab_matrix:
+    if filtered_df.empty:
+        st.info("No solutions match the current filters.")
+    else:
+        st.caption("Hover any cell to inspect exact suitability. ● = Primary (2), ○ = Secondary (1), blank = Not stated (0).")
+        all_cols = (
+            FILTER_GROUPS["filter_2"]
+            + FILTER_GROUPS["filter_3"]
+            + FILTER_GROUPS["filter_4"]
+            + FILTER_GROUPS["filter_5"]
+        )
+        y_labels = [f"[{r['filter_1'].split()[0]}] {r['name']} ({r['code']})" for _, r in filtered_df.iterrows()]
+        z_vals = filtered_df[all_cols].values
+        symbols = [["●" if v == 2 else ("○" if v == 1 else "") for v in row] for row in z_vals]
+
+        fig_mat = go.Figure(
+            data=go.Heatmap(
+                z=z_vals,
+                x=all_cols,
+                y=y_labels,
+                text=symbols,
+                texttemplate="%{text}",
+                textfont={"size": 12},
+                colorscale=[
+                    [0.0, THEME["matrix_scores"]["blank"]],
+                    [0.5, THEME["matrix_scores"]["challenge_secondary"]],
+                    [1.0, THEME["matrix_scores"]["challenge_primary"]],
+                ],
+                showscale=False,
+                xgap=2,
+                ygap=2,
+                hovertemplate="<b>%{y}</b><br>Criterion: %{x}<br>Rating: %{text} (%{z})<extra></extra>",
+            )
+        )
+        fig_mat.update_layout(
+            height=max(460, 32 * len(filtered_df) + 280),
+            margin=dict(t=135, l=240, r=70, b=20),
+            xaxis=dict(side="top", tickangle=-40, automargin=True),
+            yaxis=dict(autorange="reversed",automargin=True),
+        )
+        st.plotly_chart(fig_mat, width="stretch", theme=None)
+
+with tab_icicle:
+    if viz_df.empty:
+        st.info("No solutions match the current filters.")
+    else:
+        fig_icicle = px.icicle(
+            viz_df,
+            path=["Framework", "Filter", "Subcategory", "NbS"],
+            color="Filter",
+            color_discrete_map=tree_color_map,
+            custom_data=["Code"],
+        )
+        fig_icicle.update_traces(root_color=THEME["brand"]["primary"])
+        fig_icicle.update_layout(margin=dict(t=20, l=10, r=10, b=10), height=760)
+        st.plotly_chart(fig_icicle, width="stretch", theme=None)
+
+with tab_sunburst:
+    if viz_df.empty:
+        st.info("No solutions match the current filters.")
+    else:
+        fig_sun = px.sunburst(
+            viz_df,
+            path=["Framework", "Filter", "Subcategory", "NbS"],
+            color="Filter",
+            color_discrete_map=tree_color_map,
+            custom_data=["Code"],
+        )
+        fig_sun.update_traces(insidetextorientation="radial", root_color=THEME["brand"]["primary"])
+        fig_sun.update_layout(margin=dict(t=20, l=10, r=10, b=10), height=760)
+        st.plotly_chart(fig_sun, width="stretch", theme=None)

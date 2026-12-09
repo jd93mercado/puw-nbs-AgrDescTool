@@ -1,0 +1,27 @@
+code,name,section,filter_1,Cropland,Livestock,Agroforestry,Aquatic,Rainfed / dryland,Farm water,Distant source,Groundwater,Lowland / floodplain,Gentle slope,Steep slope,Arid / semi-arid,Tropical,Temperate,Water scarcity & drought,Flooding & runoff,Erosion & slope instability,Soil fertility & degradation,Water pollution,"Pests, diseases & weeds",Climate stress & emissions,Biodiversity loss,Farm economy & land
+AC,Alley Cropping,3.1,Agroforestry,2,1,2,0,1,0,0,0,0,0,0,0,0,2,1,0,2,2,0,0,2,1,0
+FF,Forest Farming,3.2,Agroforestry,1,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,1,0,0,0,0,2,2
+RFB,Riparian Forest Buffers,3.3,Agroforestry,1,0,2,0,0,2,0,1,2,1,0,0,0,1,0,2,2,0,2,0,0,1,0
+SP,Silvopasture,3.4,Agroforestry,0,2,2,0,2,0,0,0,0,0,0,1,0,2,2,0,2,2,0,0,2,1,0
+WB,Windbreaks & Shelterbelts,3.5,Agroforestry,2,2,2,0,1,0,0,0,0,0,0,0,0,2,2,0,2,0,0,0,2,0,0
+GT,Gayam Tree Integration,3.21,Agroforestry,1,1,2,0,0,0,0,2,0,0,1,0,2,0,2,0,2,0,0,0,0,2,0
+CR,Crop Rotation,3.6,Crop & Soil Management,2,0,0,0,1,0,0,1,0,0,0,0,0,0,1,1,1,2,0,2,0,2,0
+CC,Cover Cropping,3.7,Crop & Soil Management,2,0,1,0,1,0,0,0,0,0,0,0,2,2,1,0,2,2,1,2,0,0,0
+SC,Contour Strip Cropping,3.10,Crop & Soil Management,2,0,0,0,2,0,0,0,0,0,0,2,1,2,1,2,2,2,0,0,0,0,0
+M,Mulching,3.17,Crop & Soil Management,2,0,1,0,2,0,0,0,0,0,0,1,0,0,2,0,2,0,0,2,2,0,0
+B,Biochar Soil Incorporation,3.23,Crop & Soil Management,2,1,0,0,2,0,0,0,0,0,0,1,0,0,2,0,0,2,0,0,2,0,0
+NPM,Natural Pest Management,3.16,Crop & Soil Management,2,0,0,0,0,0,0,0,0,0,0,0,2,1,0,0,0,0,2,2,0,1,0
+MT,Micro-Terracing,3.8,Water & Watershed Management,2,0,1,0,2,0,0,0,0,1,2,2,1,1,2,2,2,0,0,0,0,0,0
+TC,Terracing,3.20,Water & Watershed Management,2,0,0,0,2,0,0,0,0,1,2,1,1,1,1,2,2,0,0,0,0,0,2
+SD,Sand Dams,3.14,Water & Watershed Management,2,1,0,0,2,0,0,2,2,0,0,2,0,0,2,1,1,0,0,0,0,0,0
+P,Farm Ponds,3.12,Water & Watershed Management,1,1,0,1,0,2,1,1,0,0,0,0,0,0,2,1,0,0,0,0,0,1,0
+RFP,Rice-Fish Ponds,3.9,Integrated Polyculture & Livestock,2,1,0,2,1,2,0,0,2,0,1,0,2,0,0,0,0,0,1,2,0,1,2
+IAA,Integrated Agriculture-Aquaculture,3.25,Integrated Polyculture & Livestock,2,1,0,2,1,2,1,0,0,0,0,0,2,0,1,0,0,2,1,0,1,0,2
+FA,Floating Agriculture,3.13,Integrated Polyculture & Livestock,2,0,0,2,0,2,0,0,2,0,0,0,2,0,0,2,0,2,0,0,0,0,2
+PC,Permaculture System Design,3.18,Integrated Polyculture & Livestock,2,0,2,0,1,1,0,0,0,1,0,1,2,0,2,0,2,2,0,0,0,1,2
+CTC,Chicken Tractor Composting,3.24,Integrated Polyculture & Livestock,2,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,2,0,0,2
+CW,Constructed Wetlands,3.11,Bio-Engineering & Ecosystem Restoration,0,1,0,0,0,2,0,1,0,2,0,1,0,2,0,2,0,0,2,0,0,2,0
+BS,Bioswales / Vegetated Swales,3.26,Bio-Engineering & Ecosystem Restoration,0,0,0,0,0,1,0,1,0,2,0,0,0,0,0,2,1,0,2,0,1,1,0
+BP,Bioindicator Ponds,3.22,Bio-Engineering & Ecosystem Restoration,0,0,0,0,0,2,0,0,0,0,0,0,1,0,0,0,0,0,2,0,0,0,0
+TW,Twig Decomposition in Waterways,3.19,Bio-Engineering & Ecosystem Restoration,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,2,2,0,2,0,0,0,0
+BD,Bio-dykes,3.15,Bio-Engineering & Ecosystem Restoration,1,0,0,0,0,2,0,0,2,0,0,0,2,0,0,2,2,0,0,0,0,0,0
