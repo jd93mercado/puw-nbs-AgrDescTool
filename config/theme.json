@@ -1,0 +1,31 @@
+{
+  "brand": {
+    "primary": "#1B4F72",
+    "secondary": "#2E6B5E",
+    "accent": "#C86D44",
+    "background": "#FFFFFF",
+    "surface": "#F7F9F8",
+    "text_dark": "#1E293B",
+    "text_muted": "#475569"
+  },
+  "filters": {
+    "Filter 1: Main NbS Category": "#E8DCAC",
+    "Filter 2: Agricultural System Type": "#D5DFD9",
+    "Filter 3: Primary Water Source": "#CDE4CF",
+    "Filter 4: Climate & Topography Fit": "#CBE3E2",
+    "Filter 5: Target Environmental Challenges": "#F0D6D4"
+  },
+  "matrix_scores": {
+    "system_primary": "#4A6690",
+    "system_secondary": "#C9D8EB",
+    "challenge_primary": "#3F765E",
+    "challenge_secondary": "#BCE0CD",
+    "blank": "#F8FAFC"
+  },
+  "factsheet_cards": {
+    "keypoints_bg": "#F6EFE2",
+    "capex_bg": "#F4D5C6",
+    "opex_bg": "#D5E5D8",
+    "revenue_bg": "#2B533E"
+  }
+}

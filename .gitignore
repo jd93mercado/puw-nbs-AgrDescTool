@@ -221,3 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local VS Code settings & raw drafts
+.vscode/
+raw_local/
+~$*.docx
+~$*.xlsx
+*.pdf
+.ipynb_checkpoints/
